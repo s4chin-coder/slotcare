@@ -172,7 +172,7 @@ git clone https://github.com/s4chin-coder/Doctor-Appointment-Booking-System.git
 Move into the project
 
 ```bash
-cd doctor-appointment-booking-system
+cd Doctor-Appointment-Booking-System
 ```
 
 ---
