@@ -5,6 +5,20 @@ node_modules/
 # Environment Variables
 .env
 **/.env
+.env.*
+**/.env.*
+!.env.example
+
+# Generated uploads & PDFs
+uploads/
+**/uploads/
+generated/
+**/generated/
+generated-pdfs/
+**/generated-pdfs/
+generated-assets/
+**/generated-assets/
+*.pdf
 
 # Build folders
 dist/
@@ -28,9 +42,14 @@ Thumbs.db
 .vscode/
 .idea/
 
-# Temporary files
+# Temporary / backup / dump files
 *.tmp
 *.temp
+*.bak
+*.old
+*.orig
+*.swp
+*.dump
 
 # Coverage
 coverage/
@@ -40,3 +59,6 @@ coverage/
 
 # ESLint cache
 .eslintcache
+
+# Local agent ignore config
+.antigravityignore

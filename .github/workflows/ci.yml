@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  backend:
+    name: Backend Checks & Integration Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install backend dependencies
+        run: npm ci
+
+      - name: Syntax check key backend entrypoints
+        run: node --check app.js && node --check server.js && node --check scripts/seed.js && node --check scripts/simulateRazorpayWebhook.js
+
+      - name: Run integration test suites (MongoMemoryReplSet)
+        run: npx vitest run tests/integration --hookTimeout=120000 --testTimeout=30000
+
+  frontend-and-admin:
+    name: Frontend & Admin Lint and Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            admin/package-lock.json
+
+      - name: Install, lint, and build frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run lint
+          npm run build
+          test -f dist/favicon.svg
+
+      - name: Install, lint, and build admin
+        working-directory: admin
+        run: |
+          npm ci
+          npm run lint
+          npm run build
+          test -f dist/favicon.svg
