@@ -1,52 +1,86 @@
 # slotCare
 
-Full-stack outpatient clinic scheduling platform with atomic UTC slot holds, automated FIFO waitlist offers, dual-path Razorpay payment verification, and role-isolated portals.
+Full-stack outpatient clinic scheduling platform with atomic UTC slot holds, automated FIFO waitlist offers, dual-path Razorpay verification, Cloudinary portraits, and role-isolated portals.
 
 [![CI](https://github.com/s4chin-coder/slotcare/actions/workflows/ci.yml/badge.svg)](https://github.com/s4chin-coder/slotcare/actions/workflows/ci.yml)
 ![Node.js 22](https://img.shields.io/badge/Node.js-22.x-339933?logo=node.js&logoColor=white)
-![MongoDB](https://img.shields.io/badge/MongoDB-Replica%20Set-47A248?logo=mongodb&logoColor=white)
+![MongoDB Atlas](https://img.shields.io/badge/MongoDB-Atlas%20Replica%20Set-47A248?logo=mongodb&logoColor=white)
 ![Express 5](https://img.shields.io/badge/Express-5.x-000000?logo=express&logoColor=white)
 ![React 19](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
 ![Vite](https://img.shields.io/badge/Vite-7.x-646CFF?logo=vite&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-v4%20%2F%20v3.4-06B6D4?logo=tailwindcss&logoColor=white)
+![Razorpay](https://img.shields.io/badge/Razorpay-Test%20Mode-0C2451?logo=razorpay&logoColor=white)
+![Cloudinary](https://img.shields.io/badge/Cloudinary-Media%20API-3448C5?logo=cloudinary&logoColor=white)
 ![Vitest](https://img.shields.io/badge/Vitest-10%20suites%20%2F%2057%20tests-6E9F18?logo=vitest&logoColor=white)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-> **Live Demo & Status:** Cloud deployment (Render + Vercel + MongoDB Atlas) is **pending**. Run locally with the commands below. Public sandboxes support opt-in, env-gated one-click demo login (`DEMO_LOGIN_ENABLED=true`, disabled by default) alongside `DEMO_PROTECT_SHARED_DOCTORS=true` to prevent deleting shared `*.demo@slotcare.example` doctors while still allowing full CRUD on newly added doctors.
+---
+
+## Live Demo Links
+
+| Service | Live URL |
+| --- | --- |
+| **Patient Portal** | https://slotcare.vercel.app |
+| **Staff Portal (Admin & Doctor)** | https://slotcare-egb8.vercel.app |
+| **Backend API** | https://slotcare-backend.onrender.com |
+| **Health Check** | https://slotcare-backend.onrender.com/api/v1/health |
+| **GitHub Repository** | https://github.com/s4chin-coder/slotcare |
+
+> **Cold-Start Note:** The backend runs on Render's Free tier and may take **~30–50 seconds** to wake up on the first request after inactivity.
 >
 > **Data Boundary:** Synthetic demonstration data only. **slotCare** is not a medical device, diagnostic service, or HIPAA/DPDP/GDPR-compliant records system.
 
 ---
 
-## At a Glance
+## Public Demo Access
 
-| Capability | Implementation Highlights |
-| --- | --- |
-| **Role-Based Access** | Strictly isolated `PATIENT`, `DOCTOR`, and `ADMIN` portals using 15-min HS256 JWTs in `sessionStorage`, `tokenVersion` revocation, and Zod v4 validation |
-| **Booking & Atomic Holds** | Server-computed UTC `AvailabilitySlot` records, conditional `findOneAndUpdate` holds, partial unique `activeReservationKey`, `Idempotency-Key` replays, and 120-min cancel/reschedule window |
-| **Dual-Path Payments** | Instant server-verified Checkout endpoint (`POST /api/v1/payments/razorpay/verify`) + raw-body HMAC-SHA256 webhook (`POST /api/v1/payments/razorpay/webhook`) sharing one atomic MongoDB transaction |
-| **Waitlist & Notifications** | Automated FIFO waitlist offers on cancel/reschedule/hold-expiry, live offer countdowns, idempotent claims, in-app notification bell, and optional SMTP outbox (`emailEnabled: false` when blank) |
-| **Media & Monograms** | Memory-only Multer (JPEG/PNG/WebP, ≤ 2 MB, magic-byte check) + Cloudinary uploads with UUID public IDs and rollback cleanup; `DoctorPortrait.jsx` monogram fallback (`Dr. Meera Nair` → `MN`, `Dr. Arjun Rao` → `AR`) |
-| **Quality Gates** | **10 integration suites / 57 tests** (`MongoMemoryReplSet`), `0` ESLint errors/warnings, `0` `npm audit` advisories across all 3 workspaces, and Node 22 GitHub Actions CI |
+Recruiters and visitors can sign in with one click using env-gated demo login (`DEMO_LOGIN_ENABLED=true` on the live sandbox, disabled by default in source). Real 15-minute HS256 JWTs are issued server-side with zero passwords committed to Git or frontend bundles:
+
+| Button | Portal | Synthetic Demo Email |
+| --- | --- | --- |
+| **Try Demo Patient** | Patient Portal (`slotcare.vercel.app/login`) | `patient.demo@slotcare.example` |
+| **Try Demo Admin** | Staff Portal (`slotcare-egb8.vercel.app`) | `admin.demo@slotcare.example` |
+| **Try Demo Doctor** | Staff Portal (`slotcare-egb8.vercel.app`) | `dr.meera.demo@slotcare.example` |
+
+- **`DEMO_PROTECT_SHARED_DOCTORS=true`** blocks deleting shared `*.demo@slotcare.example` doctors in the public sandbox (`403 DEMO_ACTION_RESTRICTED`), while still letting visitors pause/resume, edit, or add and delete new non-demo doctors.
 
 ---
 
-## Architecture
+## Key Features
+
+- **Real-time UTC slots & 10-minute atomic holds:** Server-computed `AvailabilitySlot` records from weekly hours, breaks, leaves, and IANA timezones; conditional `findOneAndUpdate` holds with partial unique `activeReservationKey` and `Idempotency-Key` replay safety.
+- **Razorpay Test Mode + dual-path verification:** Instant server-verified Checkout endpoint (`POST /api/v1/payments/razorpay/verify`) plus authoritative raw-body signed webhook (`POST /api/v1/payments/razorpay/webhook` for `payment.captured` and `payment.failed`) sharing one atomic MongoDB transaction.
+- **Role-isolated portals:** Dedicated `PATIENT`, `DOCTOR`, and `ADMIN` workspaces with `sessionStorage` JWT keys (`'token'`, `'aToken'`, `'dToken'`), `tokenVersion` revocation, and Zod v4 validation.
+- **Automated FIFO waitlist & in-app notifications:** Join waitlists for fully booked dates, receive time-limited offers on cancel/reschedule/hold-expiry, claim atomically with live countdowns, and track updates via the notification bell (optional SMTP outbox cleanly disabled when blank).
+- **Digital prescriptions & staff workflows:** Complete visits, mark no-shows after a 15-minute grace period, issue revisioned prescriptions (up to 25 medicines), toggle doctor availability, and edit weekly schedules.
+- **Cloudinary portraits & monogram fallback:** Memory-only Multer (JPEG/PNG/WebP, ≤ 2 MB, magic-byte validation) + Cloudinary uploads (`slotcare/doctors`, `slotcare/patients`); `DoctorPortrait.jsx` renders crisp Clinical Blue monograms (`Dr. Meera Nair` → `MN`, `Dr. Arjun Rao` → `AR`) when a portrait is empty or fails to load.
+- **Analytics & append-only audit logs:** MongoDB `.aggregate()` KPI dashboards for Admin and Doctor portals, legacy-safe clinic-wide appointments ledger, and redacted immutable `AuditEvent` logging.
+
+---
+
+## Architecture & Tech Stack
+
+- **Patient Portal (`frontend/`):** React 19, Vite (`rolldown-vite@7.1.14`), Tailwind CSS v4, Axios, `lucide-react` — deployed on **Vercel**.
+- **Staff Portal (`admin/`):** React 19, Vite 7, Tailwind CSS v3.4.19, Axios, `lucide-react` — deployed on **Vercel**.
+- **Backend API (`backend/`):** Node.js 22, Express 5, Mongoose 9, Zod v4, Pino v10, Helmet v9, `express-rate-limit` — deployed on **Render**.
+- **Database:** **MongoDB Atlas** replica set (`/slotcare`) with multi-document transactions and partial unique indexes.
+- **Services:** **Razorpay** (Test Mode orders, fetch API & webhooks), **Cloudinary** (doctor/patient portraits), optional **SMTP** (Nodemailer, disabled by default).
+- **Testing & CI:** **Vitest** + Supertest + `MongoMemoryReplSet` (**10 suites / 57 tests**) and Node 22 **GitHub Actions CI**.
 
 ```mermaid
 flowchart LR
-  subgraph Clients["Web Portals"]
+  subgraph Clients["Web Portals (Vercel)"]
     FE["Patient Portal<br/>(frontend/ · React 19 · Tailwind v4)"]
     AD["Staff Portal<br/>(admin/ · React 19 · Tailwind v3.4)"]
   end
 
-  subgraph API["Backend API (backend/ · Express 5)"]
+  subgraph API["Backend API (Render · backend/ · Express 5)"]
     MW["Helmet · Strict CORS · Pino Redaction · Rate Limits<br/>express.raw() webhook before express.json()"]
     V1["/api/v1 Routes<br/>(Zod v4 · JWT RBAC · Idempotency-Key)"]
     JOBS["Background Jobs<br/>slotRenewalJob · waitlistJob"]
   end
 
-  subgraph Data["MongoDB Atlas Replica Set"]
+  subgraph Data["MongoDB Atlas Replica Set (/slotcare)"]
     DB["Transactions & Partial Unique Indexes<br/>AvailabilitySlot · Appointment · Payment<br/>WaitlistEntry · Prescription · Notification · AuditEvent"]
   end
 
@@ -67,11 +101,9 @@ flowchart LR
   JOBS -.->|"Optional outbox"| SMTP
 ```
 
----
+### Dual-Path Razorpay Verification Flow
 
-## Dual-Path Razorpay Payment Verification
-
-Browser Checkout callbacks are never trusted on their own. Both instant checkout verification and the asynchronous webhook share the exact same atomic MongoDB transaction (`confirmCapturedPaymentTx`), so whichever arrives first confirms once and the second returns `deduplicated: true`.
+Browser Checkout callbacks are never trusted on their own. Both instant checkout verification and the raw-body webhook execute the exact same atomic MongoDB confirmation transaction (`confirmCapturedPaymentTx`), so whichever arrives first confirms once and the second returns `deduplicated: true`.
 
 ```mermaid
 sequenceDiagram
@@ -104,25 +136,105 @@ sequenceDiagram
   API-->>RZP: 200 OK
 ```
 
----
-
-## Key Engineering & Security Decisions
-
-- **Token storage & revocation:** Short-lived 15-minute HS256 JWTs stored in `sessionStorage` (`'token'`, `'aToken'`, `'dToken'`) with mutual staff-token clearing on login and `tokenVersion` revocation on doctor soft-delete.
-- **Idempotency & race safety:** `POST /api/v1/appointments`, reschedule, cancel, and waitlist claims accept `Idempotency-Key` headers backed by SHA-256 payload hashing and a TTL `IdempotencyKey` collection. Replayed bookings return both `id` and `appointmentId`.
-- **Safe redirects & UX:** `frontend/src/utils/safeRedirect.js` prevents open redirects on `?next=` and notification deep links (`/waitlist?offer=<id>`). `DoctorPortrait.jsx` strips `"Dr."` prefixes for crisp initials (`MN`, `AR`) whenever a portrait URL is empty or fails loading.
-- **Append-only redacted audits:** Every sensitive mutation emits immutable `AuditEvent` documents stripped of passwords, hashes, tokens, signatures, emails, and clinical notes. Razorpay errors pass through `extractSafePaymentProviderError` before logging.
-- **Legacy-safe admin ledger:** `listAdminAppointments` scopes queries to valid `ObjectId` references and non-null `startAt`/`status` fields, preventing `CastError` `500` responses if malformed legacy records exist in a migrated database.
-- **Env-gated public demo mode:** Instead of committing passwords into Git or client bundles, `GET /api/v1/auth/demo-config` returns only `{ enabled, roles }` and rate-limited `POST /api/v1/auth/demo-login` issues real role-scoped JWTs with redacted `DEMO_LOGIN_ISSUED` audit events when `DEMO_LOGIN_ENABLED=true`.
-
 See [docs/architecture-and-threat-model.md](docs/architecture-and-threat-model.md) for the threat model and risk register.
 
 ---
 
-## Details & Reference
+## Environment Variables
+
+Copy placeholders from [`.env.example`](.env.example). Never commit real `.env` files or place secrets in `VITE_*` variables.
+
+| Workspace | Variable | Purpose / Default |
+| --- | --- | --- |
+| `backend/` | `NODE_ENV`, `PORT` | `development` / `production`, e.g. `4000` |
+| `backend/` | `MONGODB_URI` | Replica-set URI with explicit DB name (e.g. `/slotcare`) |
+| `backend/` | `JWT_SECRET` | Random secret (min 32 chars in `production`, 16 in dev/test) |
+| `backend/` | `JWT_ISSUER`, `JWT_AUDIENCE` | Defaults: `slotcare-api`, `slotcare-clients` |
+| `backend/` | `CORS_ALLOWED_ORIGINS` | Exact comma-separated origins (HTTPS-only in prod, no `*`) |
+| `backend/` | `CLOUDINARY_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_SECRET_KEY` | Cloudinary credentials for doctor & patient photos |
+| `backend/` | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` | Razorpay Test Mode API & webhook HMAC secrets |
+| `backend/` | `APP_TIMEZONE`, `HOLD_MINUTES`, `CANCELLATION_WINDOW_MINUTES`, `WAITLIST_OFFER_TTL_MINUTES` | Defaults: `Asia/Kolkata`, `10`, `120`, `30` |
+| `backend/` | `LOG_LEVEL`, `TRUST_PROXY` | Defaults: `info`, `1` in prod / `false` in dev |
+| `backend/` | `DEMO_LOGIN_ENABLED`, `DEMO_PROTECT_SHARED_DOCTORS` | Defaults: `false`, `false` (`true` on public sandbox) |
+| `backend/` | `DEMO_ADMIN_EMAIL`, `DEMO_DOCTOR_EMAIL`, `DEMO_PATIENT_EMAIL` | Synthetic `.demo@slotcare.example` target accounts (`DEMO_DOCTOR_EMAIL` optional) |
+| `backend/` | `SEED_ADMIN_PASSWORD`, `SEED_DEMO_PASSWORD` | Dev/staging seed script only (8–72 chars; refuses `production`) |
+| `backend/` | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM`, `FRONTEND_BASE_URL` | Optional waitlist email outbox (disabled when blank; Render Free blocks ports `25`/`465`/`587`) |
+| `backend/` | `WAITLIST_EMAIL_MAX_ATTEMPTS`, `WAITLIST_EMAIL_RETRY_BASE_SECONDS`, `WAITLIST_SWEEP_INTERVAL_SECONDS` | Defaults: `5`, `60`, `60` |
+| `frontend/` | `VITE_API_BASE_URL` | Backend API origin (no trailing slash) |
+| `frontend/` | `VITE_RAZORPAY_KEY_ID` | Publishable Razorpay test key fallback only |
+| `admin/` | `VITE_API_BASE_URL` | Backend API origin (no trailing slash) |
+
+---
+
+## Local Setup & Seeding (17 Doctors)
+
+```powershell
+# 1. Install dependencies (Node 22.x; never use --force)
+npm --prefix backend install
+npm --prefix frontend install
+npm --prefix admin install
+
+# 2. Seed synthetic demo accounts & 17-doctor directory (refuses NODE_ENV=production)
+#    Requires SEED_ADMIN_PASSWORD & SEED_DEMO_PASSWORD (8+ chars, <=72 UTF-8 bytes)
+#    Seeds:
+#      - admin.demo@slotcare.example (ADMIN) & patient.demo@slotcare.example (PATIENT)
+#      - 2 preserved demo doctors: Dr. Meera Nair (dr.meera.demo@slotcare.example), Dr. Arjun Rao (dr.arjun.demo@slotcare.example)
+#      - 15 directory doctors from frontend/src/assets/assets.js (Dr. Richard James .. Dr. Amelia Hill)
+#        with deterministic Cloudinary portraits: slotcare/doctors/seed-doc1 .. seed-doc15
+#    Idempotent: skips existing accounts and materializes 60-day rolling UTC slots via $setOnInsert.
+npm --prefix backend run seed
+
+# 3. Start all 3 dev servers
+npm --prefix backend run dev
+npm --prefix frontend run dev
+npm --prefix admin run dev
+```
+
+---
+
+## Razorpay Webhook Endpoint & Local Simulation
+
+- **Live webhook URL:** `POST https://slotcare-backend.onrender.com/api/v1/payments/razorpay/webhook`
+- **Events to enable in Razorpay Dashboard (Test Mode):**
+  - `payment.captured` *(required — confirms `HELD → CONFIRMED` / `PENDING → PAID` / `BOOKED`, or queues `REFUND_PENDING` if hold expired)*
+  - `payment.failed` *(recommended — records `FAILED` attempt + audit event)*
+- **Raw body invariant:** Mounted with `express.raw({ type: 'application/json', limit: '256kb' })` strictly **before** `express.json()` for exact HMAC-SHA256 verification.
+
+Simulate a signed webhook locally (refuses `NODE_ENV=production`):
+
+```powershell
+node backend/scripts/simulateRazorpayWebhook.js --url http://localhost:4000/api/v1/payments/razorpay/webhook --order-id <order_id> --amount <minor_units> --currency INR --event payment.captured
+```
+
+---
+
+## Testing & CI
+
+Run the full backend `MongoMemoryReplSet` integration suite (skips Cloudinary upload cleanly when `NODE_ENV === 'test'`):
+
+```powershell
+Push-Location backend; npm test; Pop-Location
+```
+
+Run frontend & admin checks:
+
+```powershell
+npm --prefix frontend run lint
+npm --prefix frontend run build
+npm --prefix admin run lint
+npm --prefix admin run build
+```
+
+GitHub Actions (`.github/workflows/ci.yml`) runs on every push to `main` and pull request using Node.js 22:
+- **Backend:** `npm ci`, `node --check` on key entrypoints/scripts, and all **10 integration suites (57 tests)**.
+- **Frontend & Admin:** `npm ci`, `npm run lint`, `npm run build`, and `dist/favicon.svg` verification.
+
+---
+
+## API Overview & Deployment Notes
 
 <details>
-<summary><b>API Endpoint Overview (<code>/api/v1</code>)</b></summary>
+<summary><b>Full <code>/api/v1</code> Route Reference</b></summary>
 
 | Group | Method | Path | Auth / Role | Purpose |
 | --- | --- | --- | --- | --- |
@@ -162,7 +274,7 @@ See [docs/architecture-and-threat-model.md](docs/architecture-and-threat-model.m
 | **Clinic / Staff** | `GET` | `/api/v1/clinic/appointments/:appointmentId/prescription` | Owner / Assigned / `ADMIN` | Read prescription summary |
 | **Clinic / Staff** | `GET` | `/api/v1/clinic/doctor/analytics` | `DOCTOR` | Doctor `.aggregate()` analytics (`from`/`to` UTC, max 366 days) |
 | **Admin** | `GET` | `/api/v1/clinic/admin/analytics` | `ADMIN` | Admin `.aggregate()` analytics (`from`/`to` UTC, max 366 days) |
-| **Admin** | `GET` | `/api/v1/clinic/admin/appointments` | `ADMIN` | Paginated/filterable clinic ledger (incl. `REFUND_PENDING` & removed doctors) |
+| **Admin** | `GET` | `/api/v1/clinic/admin/appointments` | `ADMIN` | Paginated/filterable clinic ledger (legacy-safe ObjectId filter) |
 | **Admin** | `GET` | `/api/v1/clinic/admin/audit-events` | `ADMIN` | Paginated append-only redacted audit logs |
 | **Admin** | `GET` | `/api/v1/clinic/admin/doctors` | `ADMIN` | Paginated doctor directory (`includeDeleted`, `q`, `speciality`) |
 | **Admin** | `POST` | `/api/v1/clinic/admin/doctors` | `ADMIN` | Multipart create doctor + login + 60-day UTC slots |
@@ -173,110 +285,11 @@ See [docs/architecture-and-threat-model.md](docs/architecture-and-threat-model.m
 </details>
 
 <details>
-<summary><b>Environment Variables Reference (Names Only)</b></summary>
+<summary><b>Deployment Blueprint Notes</b></summary>
 
-Copy placeholders from [`.env.example`](.env.example). Never commit real `.env` files or put secrets in `VITE_*` variables.
-
-- **Backend Core:** `NODE_ENV`, `PORT`, `MONGODB_URI` (include explicit DB name, e.g. `/slotcare`), `APP_TIMEZONE` (`Asia/Kolkata`), `HOLD_MINUTES` (`10`), `CANCELLATION_WINDOW_MINUTES` (`120`), `WAITLIST_OFFER_TTL_MINUTES` (`30`), `LOG_LEVEL` (`info`), `TRUST_PROXY` (`1` in prod, `false` otherwise).
-- **Security & Demo Mode:** `JWT_SECRET` (min 32 chars in prod, 16 in dev/test), `JWT_ISSUER` (`slotcare-api`), `JWT_AUDIENCE` (`slotcare-clients`), `CORS_ALLOWED_ORIGINS` (exact comma-separated origins; HTTPS-only in prod; no wildcards), `DEMO_LOGIN_ENABLED` (`false`), `DEMO_ADMIN_EMAIL`, `DEMO_DOCTOR_EMAIL` (optional; blank picks first active accepting `*.demo@slotcare.example` doctor), `DEMO_PATIENT_EMAIL`, `DEMO_PROTECT_SHARED_DOCTORS` (`false`). Dev-only seed script: `SEED_ADMIN_PASSWORD`, `SEED_DEMO_PASSWORD`.
-- **Razorpay (Test Mode):** `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`.
-- **Cloudinary:** `CLOUDINARY_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_SECRET_KEY`.
-- **Optional SMTP (Waitlist Offer Emails):** `SMTP_HOST`, `SMTP_PORT` (`587`), `SMTP_SECURE` (`false`), `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM`, `FRONTEND_BASE_URL`, `WAITLIST_EMAIL_MAX_ATTEMPTS` (`5`), `WAITLIST_EMAIL_RETRY_BASE_SECONDS` (`60`), `WAITLIST_SWEEP_INTERVAL_SECONDS` (`60`). Leaves `emailEnabled: false` cleanly when `SMTP_HOST`/`EMAIL_FROM` are blank (in-app notifications still work; Render Free blocks outbound SMTP ports `25`/`465`/`587`).
-- **Frontend (`frontend/.env`):** `VITE_API_BASE_URL`, `VITE_RAZORPAY_KEY_ID` (publishable test key only).
-- **Admin (`admin/.env`):** `VITE_API_BASE_URL`.
-
-</details>
-
-<details>
-<summary><b>Local Development & Webhook Simulation</b></summary>
-
-```powershell
-# 1. Install dependencies (Node 22.x; never use --force)
-npm --prefix backend install
-npm --prefix frontend install
-npm --prefix admin install
-
-# 2. Seed synthetic demo accounts (refuses NODE_ENV=production; requires 8+ char env passwords)
-#    Seeds: admin.demo@slotcare.example, patient.demo@slotcare.example,
-#           dr.meera.demo@slotcare.example, dr.arjun.demo@slotcare.example
-npm --prefix backend run seed
-
-# 3. Start all 3 dev servers
-npm --prefix backend run dev
-npm --prefix frontend run dev
-npm --prefix admin run dev
-
-# 4. Run checks & solo integration tests
-Push-Location backend; npx vitest run tests/integration --hookTimeout=120000 --testTimeout=30000; Pop-Location
-npm --prefix frontend run lint
-npm --prefix frontend run build
-npm --prefix admin run lint
-npm --prefix admin run build
-```
-
-Simulate a signed Razorpay webhook locally (refuses `NODE_ENV=production`):
-
-```powershell
-node backend/scripts/simulateRazorpayWebhook.js --url http://localhost:4000/api/v1/payments/razorpay/webhook --order-id <order_id> --amount <minor_units> --currency INR --event payment.captured
-```
-
-Dev-only legacy doctor backfill (dry-run by default):
-
-```powershell
-node backend/scripts/migrateLegacyDoctors.js --dry-run
-node backend/scripts/migrateLegacyDoctors.js --apply
-```
-
-</details>
-
-<details>
-<summary><b>Deployment Checklist (Render + Vercel + Atlas)</b></summary>
-
-1. **MongoDB Atlas:** Provision a replica-set cluster with a clean `/slotcare` database name in `MONGODB_URI`.
-2. **Backend (Render):** Use [`render.yaml`](render.yaml) (`rootDir: backend`, Node `22.12.0`, `npm ci` / `npm start`, health check `/api/v1/health`). Set all `sync: false` secrets plus `DEMO_LOGIN_ENABLED=true`, `DEMO_ADMIN_EMAIL=admin.demo@slotcare.example`, `DEMO_DOCTOR_EMAIL=dr.meera.demo@slotcare.example`, `DEMO_PATIENT_EMAIL=patient.demo@slotcare.example`, and `DEMO_PROTECT_SHARED_DOCTORS=true`. Seed the 4 `.demo@slotcare.example` accounts into the Atlas DB.
-3. **Frontends (2 Vercel projects):** [`frontend/vercel.json`](frontend/vercel.json) and [`admin/vercel.json`](admin/vercel.json) include `/(.*) -> /index.html` SPA rewrites. Set `VITE_API_BASE_URL` (plus publishable `VITE_RAZORPAY_KEY_ID` on `frontend/`).
-4. **CORS & Webhooks:** Set `CORS_ALLOWED_ORIGINS` to your exact HTTPS Vercel origins (no trailing slashes, no wildcards). Point Razorpay Test Mode webhooks to `https://<your-render-domain>/api/v1/payments/razorpay/webhook` with events **`payment.captured`** (required) and **`payment.failed`** (recommended).
-5. **SMTP note:** Leave SMTP env vars blank on Render Free (outbound ports `25`/`465`/`587` are blocked); in-app notifications work out of the box.
-
-</details>
-
-<details>
-<summary><b>Project Structure & Verification Summary</b></summary>
-
-```text
-slotcare/
-├── .github/workflows/ci.yml        # Node 22 CI: backend tests + frontend/admin lint & build
-├── .env.example                    # Safe placeholder env contract (zero secrets)
-├── render.yaml                     # Render blueprint for backend/
-├── docs/
-│   ├── architecture-and-threat-model.md
-│   └── screenshots/README.md       # Capture checklist for real UI screenshots
-├── backend/
-│   ├── app.js, server.js           # Express 5 composition & graceful job shutdown
-│   ├── config/                     # applicationConfig (Zod v4), mongodb, cloudinary, razorpay
-│   ├── constants/                  # Canonical appointment/slot state transitions
-│   ├── controllers/, routes/v1/    # Thin HTTP adapters & versioned routers
-│   ├── jobs/                       # slotRenewalJob, waitlistJob, releaseExpiredHolds
-│   ├── middlewares/                # auth/RBAC/validateRequest, memory-only multer
-│   ├── models/                     # User, Doctor, AvailabilitySlot, Appointment, Payment, etc.
-│   ├── scripts/                    # seed.js, simulateRazorpayWebhook.js, migrateLegacyDoctors.js
-│   ├── services/                   # Core transactional domain logic
-│   ├── utils/                      # AppError
-│   ├── validators/                 # Zod v4 schemas
-│   └── tests/integration/          # 10 MongoMemoryReplSet suites (57 tests)
-├── frontend/                       # Patient Portal (React 19, Vite, Tailwind v4)
-│   ├── public/favicon.svg          # Clinical Blue #1D4ED8 stethoscope icon
-│   └── vercel.json
-└── admin/                          # Staff Portal (React 19, Vite, Tailwind v3.4.19)
-    ├── public/favicon.svg          # Dark Navy #0F172A stethoscope icon
-    └── vercel.json
-```
-
-**Latest Verified Results (commit base `9696d06`):**
-- **Backend integration tests (`10 passed (10)`, `57 passed (57)` in `28.24s`):**
-  - `adminAppointments.test.js` (`4`), `adminDoctors.test.js` (`4`), `coreBookingPayment.test.js` (`11`), `demoLogin.test.js` (`4`), `doctorAvailabilityToggle.test.js` (`2`), `patientAvatarUpload.test.js` (`4`), `paymentVerify.test.js` (`8`), `slotRenewalJob.test.js` (`6`), `waitlist.test.js` (`6`), `waitlistEmailAndJob.test.js` (`8`).
-- **Lint & builds:** `frontend` ESLint `0/0`, build `2.21s` (`index-BL-7yY26.js 513.17 kB`, `index-Cl9TeYj8.css 59.57 kB`; non-fatal >500 kB chunk warning); `admin` ESLint `0/0`, build `17.70s` (`index-B6WV8xCa.js 476.18 kB`, `index-C6MWpw_q.css 26.50 kB`).
-- **`npm audit` (read-only):** `0` runtime (`--omit=dev`) and `0` full advisories across `backend/`, `frontend/`, and `admin/`.
+- **Backend (Render):** [`render.yaml`](render.yaml) configures `rootDir: backend`, `NODE_VERSION: 22.12.0`, `npm ci` / `npm start`, and `healthCheckPath: /api/v1/health`. It intentionally omits `plan: free` so you can select the Free Web Service tier manually in Render's dashboard.
+- **Frontends (Vercel):** [`frontend/vercel.json`](frontend/vercel.json) and [`admin/vercel.json`](admin/vercel.json) rewrite `/(.*) -> /index.html` for SPA client routing.
+- **Database (Atlas):** Uses a dedicated `/slotcare` replica-set database seeded via `backend/scripts/seed.js` (2 user accounts + 17 synthetic doctors).
 - **Planning & History:** [PLAN.md](PLAN.md) · [PROGRESS.md](PROGRESS.md)
 
 </details>

@@ -146,7 +146,7 @@ describe('Core MVP Booking & Payment Integration Suite (MongoMemoryReplSet)', ()
       demoPassword: DEMO_SEED_PW,
     });
     expect(first.usersCreated).toBe(2);
-    expect(first.doctorsCreated).toBe(2);
+    expect(first.doctorsCreated).toBe(17);
     expect(first.slotsUpserted).toBeGreaterThan(0);
 
     const second = await seedDemoData({
@@ -156,7 +156,7 @@ describe('Core MVP Booking & Payment Integration Suite (MongoMemoryReplSet)', ()
     expect(second.usersCreated).toBe(0);
     expect(second.usersExisting).toBe(2);
     expect(second.doctorsCreated).toBe(0);
-    expect(second.doctorsExisting).toBe(2);
+    expect(second.doctorsExisting).toBe(17);
 
     const [adminCount, patientCount, doctorCount] = await Promise.all([
       User.countDocuments({ role: 'ADMIN' }),
@@ -165,7 +165,7 @@ describe('Core MVP Booking & Payment Integration Suite (MongoMemoryReplSet)', ()
     ]);
     expect(adminCount).toBe(1);
     expect(patientCount).toBe(1);
-    expect(doctorCount).toBe(2);
+    expect(doctorCount).toBe(17);
 
     demoDoctor = await Doctor.findOne({ email: 'dr.meera.demo@slotcare.example' });
     expect(demoDoctor).toBeTruthy();
@@ -180,9 +180,10 @@ describe('Core MVP Booking & Payment Integration Suite (MongoMemoryReplSet)', ()
       .limit(20);
     expect(futureSlots.length).toBeGreaterThanOrEqual(8);
 
-    const listRes = await request(app).get('/api/v1/doctors?page=1&limit=10');
+    const listRes = await request(app).get('/api/v1/doctors?page=1&limit=20');
     expect(listRes.status).toBe(200);
-    expect(listRes.body.data.items.length).toBe(2);
+    expect(listRes.body.data.items.length).toBe(17);
+    expect(listRes.body.data.pagination.total).toBe(17);
     for (const item of listRes.body.data.items) {
       expect(item).not.toHaveProperty('email');
       expect(item).not.toHaveProperty('passwordHash');
@@ -190,7 +191,7 @@ describe('Core MVP Booking & Payment Integration Suite (MongoMemoryReplSet)', ()
       expect(item).not.toHaveProperty('schedule');
       expect(item).not.toHaveProperty('slots_booked');
     }
-  });
+  }, 60_000);
 
   it('2. enforces auth and RBAC boundaries with real register/login', async () => {
     const regRes = await request(app).post('/api/v1/auth/register').send({
